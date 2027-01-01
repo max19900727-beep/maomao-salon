@@ -242,6 +242,11 @@ h1{font-size:clamp(23px,min(4.6vh,8vw),42px);text-align:center;margin:0 0 .34em;
 #game.tall.roomy #palette:has(.cutOption) .cutOption{font-size:3.8vw;width:24vw;height:11vw}
 #game.tall.roomy #palette:has(:nth-child(10)) .option{width:10.15vw;height:10.15vw}
 #game.tall.roomy #palette:has(:nth-child(10)){padding:1vw 2vw;gap:1vw 2.7vw}
+/* Keep the tool tip visible beside a finger without covering the target. */
+#game #cursor.finger .item{width:clamp(42px,calc(var(--cursor)*.8),84px);height:clamp(42px,calc(var(--cursor)*.8),84px);transform:translate(26%,-105%);opacity:.94}
+#game #cursor.finger.left .item{transform:translate(-126%,-105%)}
+#cursor.finger:after{content:"";position:absolute;left:-11px;top:-11px;width:18px;height:18px;border-radius:50%;border:2px solid white;box-shadow:0 0 3px #b83f70}
+.tool:is([data-tool=cut],[data-tool=dye],[data-tool=clip])::after{content:"";position:absolute;top:18%;right:13%;width:.24em;height:.24em;border-radius:50%;background:#dd7289;box-shadow:0 .37em #dd7289,0 .74em #dd7289}
 /* Salon overlays share the room's candy shell and typeface. */
 :is(#looks,#atelier,#result)[open]{
   --dw:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px);
