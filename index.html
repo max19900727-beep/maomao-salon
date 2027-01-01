@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffb4a4">
-<title>毛毛美髮屋 · 美髮與美甲</title>
-<meta name="description" content="替咪咪、朵朵、布丁設計新髮型和閃亮美甲，留下你的造型合照。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='53'%3E%F0%9F%90%BE%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=e573b25431">
+<meta name="theme-color" content="#faf4ff">
+<title>星光沙龍 · 美髮與美甲</title>
+<meta name="description" content="替小葵、米雅和艾莉設計新髮型和閃亮美甲，留下你的造型合照。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='53'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=ef9d4e3050">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -21,12 +21,18 @@
   <symbol id="i-save" viewBox="0 0 48 48"><path d="M24 6v23m-10-9 10 10 10-10M6 31v6q0 5 6 5h24q6 0 6-5v-6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/></symbol>
   <symbol id="i-star" viewBox="0 0 48 48"><path d="M21 5Q24-1 27 5L32 14 43 16Q49 17 45 22L37 30 38 41Q39 47 33 44L24 39 14 44Q8 47 9 41L11 30 3 22Q-1 17 5 16L16 14Z" stroke-linejoin="round"/></symbol>
 </svg>
-<main id="game" aria-label="毛毛美髮屋">
+<main id="game" class="loading" inert aria-label="星光沙龍">
   <div id="room"></div>
   <div id="sparkles" aria-hidden="true"></div>
-  <canvas id="stage" width="1080" height="1080" role="img" aria-label="選好工具，點一下或沿著頭髮滑動，就能幫小動物做造型"></canvas>
+  <canvas id="stage" width="1080" height="1080" role="img" aria-label="選好工具，點一下或沿著頭髮滑動，就能幫小客人做造型"></canvas>
   <canvas id="effects" aria-hidden="true"></canvas>
-  <img id="logo" src="assets/logo.webp" alt="毛毛美髮屋" draggable="false">
+  <div id="logo" aria-label="星光沙龍">
+    <svg viewBox="0 0 56 56" aria-hidden="true">
+      <defs><linearGradient id="glint" x2=".3" y2="1"><stop stop-color="#ffe589"/><stop offset=".95" stop-color="#f39f35"/></linearGradient></defs>
+      <path d="M21 4Q24 23 41 27Q24 30 21 51Q18 30 2 27Q18 23 21 4" fill="url(#glint)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M42 2Q43 11 52 13Q43 15 42 24Q40 15 32 13Q40 11 42 2M43 32Q44 40 51 41Q44 43 43 50Q42 43 35 41Q42 40 43 32" fill="#a779dd" stroke="#fff" stroke-width="2"/>
+    </svg><span>星光沙龍</span>
+  </div>
   <nav class="top" aria-label="音樂、音效與拍照">
     <button class="bubble small" id="music" aria-label="背景音樂" title="背景音樂" aria-pressed="true"><svg><use href="#i-note"/></svg></button>
     <button class="bubble small" id="audio" aria-label="工具音效" title="工具音效" aria-pressed="true"><svg><use href="#i-audio"/></svg></button>
@@ -34,9 +40,12 @@
   </nav>
   <nav id="stations" aria-label="選擇工作區">
     <button data-station="hair"><span class="item"></span>美髮</button>
-    <button data-station="spa"><span class="item"></span>洗吹</button>
+    <button data-station="spa"><span class="item"></span>洗護</button>
     <button data-station="nails"><span class="item"></span>美甲</button>
-    <button id="catalog"><span class="item"></span><span id="catalogText">髮型書</span></button>
+    <button id="catalog"><svg viewBox="0 0 40 40" aria-hidden="true">
+    <path d="M20 11C15 7 8 7 4 8v23q10-2 16 2 6-4 16-2V8Q26 6 20 11Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none"/>
+    <path d="M20 11v21" stroke="currentColor" stroke-width="2"/>
+    <path d="M28 11Q29 17 34 18Q29 19 28 25Q27 19 22 18Q27 17 28 11" fill="#ffaf40"/></svg><span id="catalogText">髮型書</span></button>
   </nav>
   <nav id="pets" aria-label="換一位小客人"></nav>
   <div class="right">
@@ -88,17 +97,19 @@
     </div>
   </dialog>
 </main>
-<audio id="track" src="assets/morning.mp3" preload="auto" loop></audio>
+<div id="boot" role="status"><div>✦</div><span>準備造型工具中…</span><button id="retry" hidden>重新載入</button></div>
+<audio id="track" src="assets/morning.mp3" preload="metadata" loop></audio>
 <script src="sound.js?v=a5c84c9729"></script>
-<script src="pets.js?v=6f4670c391"></script>
+<script src="faces.js?v=adb7238acb"></script>
+<script src="pets.js?v=0f398d8e55"></script>
 <script src="clips.js?v=9f60b70e6f"></script>
-<script src="hair.js?v=2de0fa0b32"></script>
+<script src="hair.js?v=87b3e9a7f4"></script>
 <script src="wishes.js?v=8e6233d83e"></script>
-<script src="paw.js?v=aaff117b08"></script>
-<script src="manicure.js?v=b5961ac1af"></script>
+<script src="paw.js?v=170041ffd9"></script>
+<script src="manicure.js?v=81d9b10cb8"></script>
 <script src="spa.js?v=223efc516b"></script>
-<script src="nail-studio.js?v=17762c1654"></script>
+<script src="nail-studio.js?v=3f76248f3a"></script>
 <script src="styling.js?v=c5a72751ea"></script>
-<script src="game.js?v=5f73eef176"></script>
+<script src="game.js?v=d329a3d017"></script>
 </body>
 </html>

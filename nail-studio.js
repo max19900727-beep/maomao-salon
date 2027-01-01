@@ -8,7 +8,7 @@
     let selected={polish:1,pattern:0,glitter:0,gem:0},dirty=true,last=-1,stampAt=-1000;
     const cache=makeCanvas(1440),cx=cache.getContext('2d');
     const data=()=>records[guest()],side=()=>sides[guest()],current=()=>data()[side()];
-    const storage='maomao-manicure-v2';
+    const storage='starlight-manicure-v3';
     const blank=n=>n.color<0&&n.pattern<0&&n.glitter<0&&n.gem<0&&!n.lines.length;
     try{
       const loaded=JSON.parse(localStorage.getItem(storage));

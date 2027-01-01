@@ -10,9 +10,9 @@
     ['珍珠白','#fffef9','#fff0ed','#dda6cc'],['玫瑰金','#ffe3c8','#ed9c8b','#b85465'],
     ['彩虹糖','#ff98c7','#b592fc','#73f8ee']
   ];
-  const patternNames=['小雛菊','奶油法式','甜甜圈點點','愛心','小肉球','海浪','蝴蝶結','清除花樣'];
-  const finishNames=['星砂金','鑽石銀','薰衣草','玫瑰粉','貓眼光','糖果碎片','銀河星光','清除亮粉'];
-  const gems=['愛心寶石','珍珠','蝴蝶結','鑽石皇冠','小雛菊','星星','彩虹','蝴蝶','櫻桃','小鴨','海藍水晶','取下貼飾'];
+  const patternNames=['小雛菊','奶油法式','甜甜圈點點','愛心','金色星芒','海浪','蝴蝶結','清除花樣'];
+  const finishNames=['星砂金','鑽石銀','薰衣草','玫瑰粉','極光','糖果碎片','銀河星光','清除亮粉'];
+  const gems=['愛心寶石','珍珠','蝴蝶結','鑽石皇冠','小雛菊','星星','彩虹','櫻花','櫻桃','彎月','海藍水晶','取下貼飾'];
   const tools=[
     ['polish','上色','挑一瓶指甲油，滑過指尖'],
     ['pattern','花樣','選個圖案，再點指甲'],
@@ -34,7 +34,7 @@
     ['春日花園',[4,3,1,3,4],[0,0,-1,0,0],[-1,-1,3,-1,-1],[-1,-1,7,-1,-1]],
     ['星空公主',[6,7,6,7,6],[-1,1,-1,1,-1],[6,2,4,2,6],[5,1,3,1,5]],
     ['彩虹派對',[0,2,3,4,5],[-1,2,-1,2,-1],[5,-1,0,-1,5],[-1,-1,6,-1,-1]],
-    ['小鴨泡泡',[5,8,5,8,5],[2,4,2,4,2],[1,-1,-1,-1,1],[-1,-1,9,-1,-1]]
+    ['月光泡泡',[5,8,5,8,5],[2,4,2,4,2],[1,-1,-1,-1,1],[-1,-1,9,-1,-1]]
   ];
   function look(i){
     const [,colors,patterns,glitters,gems]=looks[i];
@@ -54,7 +54,14 @@
     if(id===3)for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
       c.save();c.translate(x*44+(y%2)*20,y*41);c.scale(.83,.83);fill('M0 15C-34 -5 -10 -23 0 -10C10 -23 34 -5 0 15',milk);c.restore()
     }
-    if(id===4){A.paw(c,-15,-29,23,milk,-.42);A.paw(c,13,21,20,milk,.32)}
+    if(id===4){
+      for(const [x,y,r] of [[-15,-24,26],[20,19,25],[24,-40,12],[-24,35,15]]){
+        A.star(c,x,y,r+5,'#b65e25',.16);
+        A.star(c,x,y,r+2,'#ffcf52',.16);
+        A.star(c,x,y,r*.58,milk,.16);
+      }
+      for(const [x,y] of [[3,-47],[-29,5],[25,-11],[2,48]])el(x,y,3.1,3.1,milk)
+    }
     if(id===5)for(let i=-2;i<=2;i++){c.save();c.translate(0,25*i);line('M-65 10 C-13 38 -7 -38 60 -5',i%2?milk:'#a1ffff',9);c.restore()}
     if(id===6){
       line('M0 -80V80 M-60 -8H60',milk,9);
@@ -82,9 +89,26 @@
   }
   function jewel(c,id,size){
     const {el,fill,lin,rad,line,shine}=A.paint(c);
-    if(id>=2&&id<10){C.draw(c,id-2,0,0,size,0);return}
+    if(id>=2&&id<10&&id!==7&&id!==9){C.draw(c,id-2,0,0,size,0);return}
     c.save();c.scale(size/100,size/100);
-    if(id===1){
+    if(id===7){
+      for(let i=0;i<5;i++){
+        c.save();c.rotate(i*Math.PI*.4);
+        fill('M0 3 C-21 -14 -24 -44 -5 -46 L0 -39 L5 -46 C24 -44 21 -14 0 3Z',
+          lin(-12,-42,3,-3,'#fff6f4','#ffb5d3','#ff5288'),'#d7536b',2.5);
+        shine(-10,-30,3,7,.18);
+        line('M-3 -15 L0 -5 L4 -20','#f7628b',1.4);
+        c.restore()
+      }
+      el(0,0,10,10,rad(-2,-4,15,'#fff8ba','#ffce33','#bc5726'),'#fff7c1',2.2);
+    }else if(id===9){
+      const moon='M0 -46 C-60 -44 -58 48 2 47 Q34 46 46 13 C12 35 -29 -13 0 -46Z';
+      fill(moon,lin(-25,-42,11,42,'#fff9b0','#ffc537','#ff9e20','#ffe789'),'#b75a2a',3);
+      line('M-34 -8 Q-32 -25 -17 -33','#fffce1',4);
+      A.star(c,22,-19,23,'#d6782e',.23);
+      A.star(c,22,-19,19,'#ffe971',.23);
+      A.star(c,-19,20,10,'#fffdfb',.23);
+    }else if(id===1){
       for(const [x,y,r] of [[-23,-8,18],[7,20,13],[14,-19,24],[-17,23,7],[30,12,7]]){
         el(x,y+3,r+2,r+2,'#9d4f5880');
         el(x,y,r,r,rad(x-6,y-8,r*1.6,'white','#fffce6','#ffcacc','#c88ecc','#fff0d2'),'#f0b447',3);
@@ -107,12 +131,21 @@
     c.restore()
   }
   const strokeColor=i=>i===11?'#5b244e':i===10?'#ffca44':i===8?'#ffffff':colors[i][2];
-  function nail(c,slot,n,seed=0,shine=true){
+  const natural=[
+    ['','#ffebe0','#ffb8b8','#e48987'],
+    ['','#ffe3ce','#db8b7e','#944844'],
+    ['','#ffecda','#f4ab91','#c66a55']
+  ];
+  function nail(c,slot,n,seed=0,shine=true,skin=0){
     const {w,h}=slot,paint=P.nail(c,slot),{lin,fill,el}=A.paint(c);
-    const p=colors[n.color]||['','#fff6ef','#ffc5ca','#ec858d'];
+    const p=colors[n.color]||natural[skin]||natural[0];
     c.save();
-    fill(paint,lin(0,-h*.47,0,h*.56,p[1],p[2],p[3]),n.color<0?'#cb7f78':p[3],3);
+    fill(paint,lin(0,-h*.47,0,h*.56,p[1],p[2],p[3]),p[3],2.2);
     c.clip(paint);c.scale(w/100,h/130);
+    if(n.color<0){
+      fill('M-50 -74 H50 V-30 Q0 -65 -50 -30Z','#fff9e4b0');
+      fill('M-30 69 Q-6 39 25 63 L25 74 H-30Z','#fff1e790')
+    }
     if(n.color===10)fill('M-60 -80H60V80H-60Z',lin(-15,-52,20,62,'#fb659e','#ffb460','#faf093','#71e1cd','#73c3fc','#cb81f8'));
     if(n.glitter>=0)glitter(c,n.glitter,seed);
     if(n.pattern>=0)pattern(c,n.pattern);
@@ -123,11 +156,12 @@
       if(xy.length===2)el(xy[0],xy[1],width/2,width/2,strokeColor(color))
     }
     if(shine){
-      fill('M-55 -73H55V73H-55Z',lin(-50,0,50,0,'#7b14293b','#ffffff30','#fff0','#fff0','#8720443b'));
-      fill('M-48 -20C-40 -73 10 -67 30 -52Q-10 -57 -29 0Q-50 43 -48 -20','#ffffff38');
-      fill(A.oval(-27,-35,6.5,15,.55),'#fffef6e0');
-      fill(A.oval(-36,-11,3.5,5,.24),'#fffdf5d9');
-      fill('M-30 47Q3 72 33 32Q8 82 -30 47','#fff8')
+      fill('M-55 -73H55V73H-55Z',lin(-50,0,50,0,'#6a0c2d47','#ffffff25','#fff0','#fff0','#82204337'));
+      fill('M-48 -20C-40 -73 10 -67 30 -52Q-10 -57 -29 0Q-50 43 -48 -20','#ffffff33');
+      fill(A.oval(-29,-35,5.6,15,.49),'#fffef6e0');
+      fill(A.oval(-37,-11,3.2,4.5,.24),'#fffdf5d9');
+      fill('M-30 47Q3 72 33 32Q8 82 -30 47','#fff7');
+      fill('M36 -41 Q47 -20 41 26 Q40 -16 36 -41','#fff8')
     }
     if(n.gem>=0)jewel(c,n.gem,76);
     c.restore()
@@ -146,7 +180,7 @@
     P.draw(c,pet);
     P.slots.forEach((slot,i)=>{
       c.save();c.translate(slot.x,slot.y);c.rotate(slot.angle);if(hand)c.scale(-1,1);
-      nail(c,slot,nails[i],i);c.restore()
+      nail(c,slot,nails[i],i,true,pet);c.restore()
     });
     c.restore()
   }
