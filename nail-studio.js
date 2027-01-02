@@ -3,7 +3,7 @@
   const N=SalonNails,A=SalonArt,S=SalonSound,P=PawArt;
   const copy=v=>JSON.parse(JSON.stringify(v));
   const $=s=>document.querySelector(s);
-  function start({guest,scatter,say,controls,save,button,choose,end,press,makeCanvas}){
+  function start({guest,react,scatter,say,controls,save,button,choose,end,press,makeCanvas}){
     const records=A.friends.map(()=>N.blank()),history=A.friends.map(()=>[]),sides=[0,0,0];
     let selected={polish:1,pattern:0,glitter:0,gem:0},dirty=true,last=-1,stampAt=-1000;
     const cache=makeCanvas(1440),cx=cache.getContext('2d');
@@ -56,7 +56,7 @@
         if(stroke.done.size>1)return;
         end();N.edit(idx,before,n=>{
           const prev=copy(data());current()[idx]=n;commit(prev);
-          S.play('gem');scatter(x,slot.y,'star',8)
+          S.play('gem');scatter(x,slot.y,'star',8);react('draw')
         });return
       }
       current()[idx]=N.apply(tool,before,selected[tool]);last=idx;stampAt=performance.now();

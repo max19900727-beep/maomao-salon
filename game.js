@@ -18,12 +18,15 @@
     ['rinse','沖水','滑動蓮蓬頭，把泡泡沖乾淨'],
     ['dry','吹整','滑動吹風機，讓頭髮蓬起來']
   ];
-  const stations={hair:hairTools,spa:spaTools,nails:N.tools};
+  const stations={hair:hairTools,spa:spaTools,nails:N.tools,makeup:Cosmetics.tools};
   const icons=Object.values(stations).flat().map(a=>a[0]);
+  let makeup,responses;
+  const isMakeup=()=>station==='makeup',zoom=()=>isMakeup()?1.5:1;
+  function react(...args){responses?.react(...args)}
   const isNail=()=>station==='nails';
   let station='hair',tools=hairTools,nails,cutMode=0,cutMenu=false,shot='portrait',pointer=null;
   const foams=A.friends.map(()=>[]);
-  const snap=()=>isNail()?copy(nails.data()):{...copy(current()),foam:Spa.capture()};
+  const snap=()=>isMakeup()?copy(makeup.get()):isNail()?copy(nails.data()):{...copy(current()),foam:Spa.capture()};
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),copy=a=>JSON.parse(JSON.stringify(a));
   const rand=(a,b)=>a+Math.random()*(b-a);
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -68,12 +71,14 @@
   }
   let warned=false;
   function save(){
+    if(isMakeup())refreshThumbnail(pet);
     foams[pet]=Spa.capture();
     try{localStorage.setItem(storageKey,JSON.stringify({pet,records,foams,quiet,music}))}
     catch{if(!warned){warned=true;say('這次造型只能留到關閉遊戲喔',3200)}}
   }
   function say(txt,time=1850){
-    if(game.matches('.tall.roomy:not(.picking)')&&txt===tools.find(a=>a[0]===tool)[2])txt='';
+    if(txt&&game.matches('.tall.roomy:not(.picking)')&&txt===tools.find(a=>a[0]===tool)?.[2])txt='';
+    if(txt)responses?.hide();
     clearTimeout(notice);hint.textContent=txt;hint.classList.toggle('visible',!!txt);
     notice=setTimeout(()=>hint.classList.remove('visible'),time)
   }
@@ -101,6 +106,8 @@
     selected($('#pets'),'pet',pet);
     selected($('#tools'),'tool',tool);
     teach();
+    if(isMakeup())return makeup.update();
+    $('#beautyWish').hidden=true;game.classList.remove('makeupWish');
     if(isNail()){nails.update();press($('#wish'),false)}
     else{
       $('#reset').title='恢復原來的髮型';
@@ -108,6 +115,8 @@
     }
   }
   function record(before){
+    if(!isNail()&&!isMakeup())refreshThumbnail(pet);
+    if(isMakeup())return makeup.commit(before);
     if(isNail())return nails.commit(before);
     wishes.sync();
     const list=undo[pet];list.push(before);if(list.length>36)list.shift();
@@ -118,26 +127,26 @@
     joyAt=performance.now()-240;aim.x=aim.y=0
   }
   function undoOne(){
-    end();if(isNail())return nails.undo();
+    end();responses.reset();if(isMakeup())return makeup.undo();if(isNail())return nails.undo();
     if(!undo[pet].length)return;
-    const {foam,...st}=undo[pet].pop();records[pet]=st;Spa.restore(foam);wishes.sync();S.play('undo');refresh();save();say('')
+    const {foam,...st}=undo[pet].pop();records[pet]=st;refreshThumbnail(pet);Spa.restore(foam);wishes.sync();S.play('undo');refresh();save();say('')
   }
   $('#undo').onclick=undoOne;
   $('#reset').onclick=()=>{
-    end();if(isNail())return nails.reset();
+    end();responses.reset();if(isMakeup()){makeup.reset();react('remove');return}if(isNail())return nails.reset();
     const prev=snap();records[pet]=H.fresh(pet);Spa.clear();record(prev);refresh();S.play('reset');say('回到原來的髮型囉！')
   };
   function switchPet(id){
-    end();if(pet===id){S.play('pet');joyAt=performance.now();return}
-    pet=id;Spa.restore(foams[pet]);nails.resetCache();wishes.show();refresh();save();S.play('switch');say('');transition=performance.now();
+    end();responses.reset();if(pet===id){S.play('pet');joyAt=performance.now();react('hello');return}
+    pet=id;Spa.restore(foams[pet]);nails.resetCache();wishes.show();refresh();save();S.play('switch');say('');transition=performance.now();react('hello');
   }
   function renderPalette(){
     palette.replaceChildren();
     const painting=tool==='dye',cut=tool==='cut'&&cutMenu;
-    const open=isNail()?nails.palette(palette,tool):painting||tool==='clip'||cut;
+    const open=isMakeup()?makeup.palette(palette,tool):isNail()?nails.palette(palette,tool):painting||tool==='clip'||cut;
     game.classList.toggle('picking',open);
     $('.right').classList.toggle('open',open);palette.hidden=!open;
-    if(!open||isNail())return;
+    if(!open||isNail()||isMakeup())return;
     if(cut){
       ['自由剪','精修','對稱剪'].forEach((name,i)=>{
         const b=button(palette,'cutOption','cutmode',i,name,name);
@@ -169,7 +178,7 @@
         end();const before=snap();
         if(current().locks.every(a=>a.dye===dye))return;
         current().locks.forEach(a=>a.dye=dye);dirty=true;record(before);
-        S.play('dye');joyAt=performance.now();scatter(-180,200,'star');scatter(180,200,'star');
+        S.play('dye');if(performance.now()>rewardUntil)react('dye');joyAt=performance.now();scatter(-180,200,'star');scatter(180,200,'star');
       };
       paintTint()
     }
@@ -184,23 +193,28 @@
       if(hairTools.some(a=>a[0]===t))goStation('hair',t);
       return
     }
-    tool=t;cutMenu=tool==='cut'&&(help||cutMode!==0);
+    responses.reset();say('');
+    tool=t;if(isMakeup())makeup.cue(t);cutMenu=tool==='cut'&&(help||cutMode!==0);
     game.dataset.active=tool;controls();renderPalette();
     makeIcon(cursor.firstElementChild,icons.indexOf(t));
     if(game.classList.contains('tall'))resize();
     if(help){S.play('tap');say(tools.find(([k])=>k===t)[2])}
   }
   function goStation(id,key){
-    end();hideCursor();station=id;tools=stations[id];
-    game.dataset.mode=id;$('#catalogText').textContent=isNail()?'美甲書':'髮型書';
-    $('#tools').setAttribute('aria-label',{hair:'美髮工具',nails:'美甲工具',spa:'洗吹工具'}[id]);
-    stage.setAttribute('aria-label',isNail()?'選好工具，在小客人的指甲上點擊或滑動':'選好工具，在頭髮上點擊或滑動');
+    end();hideCursor();station=id;smileUntil=0;tools=stations[id];
+    game.dataset.mode=id;$('#catalogText').textContent=isMakeup()?'妝容書':isNail()?'美甲書':'髮型書';
+    $('#tools').setAttribute('aria-label',{hair:'美髮工具',nails:'美甲工具',spa:'洗吹工具',makeup:'彩妝工具'}[id]);
+    stage.setAttribute('aria-label',isMakeup()?'選好彩妝顏色，點一下或滑過臉上提示的位置':isNail()?'選好工具，在小客人的指甲上點擊或滑動':'選好工具，在頭髮上點擊或滑動');
     for(const b of document.querySelectorAll('[data-station]'))press(b,b.dataset.station===station);
     toolbar();wishes?.show();choose(key||tools[0][0],false);refresh();
     transition=started?performance.now():0;pose=0;resize();
     if(!key){S.play('switch');say(tools[0][2])}else say('')
   }
-  const atlas=new Image();
+  const atlas=new Image(),makeupAtlas=new Image();
+  const makeupReady=new Promise(resolve=>{
+    makeupAtlas.onload=()=>resolve(true);makeupAtlas.onerror=()=>resolve(false);
+    makeupAtlas.src='assets/cosmetics.webp'
+  });
   const iconReady=new Promise(resolve=>{
     atlas.onload=()=>resolve(true);atlas.onerror=()=>resolve(false);
     atlas.src='assets/objects.webp'
@@ -213,12 +227,13 @@
   ];
   function makeIcon(el,i){
     el.dataset.icon=i;
-    if(!atlas.naturalWidth||!tiles[i])return;
+    const sheet=i>=15?makeupAtlas:atlas;
+    if(!sheet.naturalWidth||i<0)return;
     const size=el.parentElement===cursor?192:152;
-    const cv=makeCanvas(size),ctx=cv.getContext('2d'),[x,y,w,h]=tiles[i];
+    const cv=makeCanvas(size),ctx=cv.getContext('2d'),[x,y,w,h]=tiles[i]||[(i-15)%3*512,Math.floor((i-15)/3)*512,512,512];
     const k=(size-4)/Math.max(w,h);
     ctx.imageSmoothingQuality='high';
-    ctx.drawImage(atlas,x,y,w,h,(size-k*w)/2,(size-k*h)/2,k*w,k*h);
+    ctx.drawImage(sheet,x,y,w,h,(size-k*w)/2,(size-k*h)/2,k*w,k*h);
     el.replaceChildren(cv)
   }
   let blockClick=0;
@@ -240,7 +255,7 @@
         }
         if(!stroke&&e.clientY<margin+world*.92){
           const p=pointer=fromPointer(e);updateMesh();
-          if(Math.abs(p.x)<350&&p.y>20&&(isNail()?N.slotAt(p,nails.side())>=0:H.pick(meshes,p.x,p.y,9).length)){
+          if(Math.abs(p.x)<350&&p.y>20&&(isMakeup()?Cosmetics.target(tool,p):isNail()?N.slotAt(p,nails.side())>=0:H.pick(meshes,p.x,p.y,9).length)){
             stroke={id:e.pointerId,origin:p,last:p,done:new Set(),before:snap(),since:-200,changed:false};
             cursor.classList.add('working');act(p,p,true)
           }
@@ -257,19 +272,36 @@
       }
     });
   }
+  const thumbs=[];
+  function refreshThumbnail(id,now=false){
+    const slot=thumbs[id];
+    if(!slot)return;
+    clearTimeout(slot.timer);
+    const update=()=>{
+      const ctx=slot.cv.getContext('2d'),st=records[id];
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,232,232);
+      ctx.translate(116,1);ctx.scale(.384,.384);
+      portrait(ctx,id,st,H.buildAll(st,id),{blink:1,happy:.5,x:0,y:0})
+    };
+    if(now)update();else slot.timer=setTimeout(update,165)
+  }
   function ui(){
     document.querySelectorAll('#stations button').forEach((b,i)=>{
-      if(i<3)makeIcon(b.firstElementChild,[0,6,9][i]);
+      if(i<4)makeIcon(b.firstElementChild,[0,6,15,9][i]);
       if(b.dataset.station)b.onclick=()=>goStation(b.dataset.station)
     });
     A.friends.forEach(({name,bg},i)=>{
       const b=button($('#pets'),'portrait','pet',i,name);
       b.style.setProperty('--tone',bg);b.innerHTML=stamp('check');b.onclick=()=>switchPet(i);
-      const thumb=makeCanvas(232),ctx=thumb.getContext('2d'),st=H.fresh(i);
-      ctx.translate(116,1);ctx.scale(.384,.384);
-      portrait(ctx,i,st,H.buildAll(st,i),{blink:1,happy:.5,x:0,y:0});
+      const thumb=makeCanvas(232);
+      thumbs[i]={cv:thumb};refreshThumbnail(i,true);
       b.prepend(thumb);const label=document.createElement('span');label.textContent=name;b.append(label)
     });
+    for(let i=0;i<22;i++){
+      const lamp=document.createElement('i'),a=(i+.5)*Math.PI/11;
+      lamp.style.left=(50+48.42*Math.cos(a))+'%';lamp.style.top=(50+48.42*Math.sin(a))+'%';
+      $('#mirror').append(lamp)
+    }
     const list=[[.21,.33,1.3],[.83,.23,1.7],[.24,.52,1.05],[.18,.71,1.8],[.81,.73,1.2],[.78,.44,1.4],[.71,.20,1.05],[.30,.17,1.6]];
     list.forEach(([x,y,s],i)=>{
       const sp=document.createElement('i');sp.style.cssText='--size:'+s+'vmax;left:'+100*x+'%;top:'+100*y+'%;animation-delay:-'+i*.71+'s';$('#sparkles').append(sp)
@@ -296,14 +328,16 @@
       tabs=Math.min(w*.135,area*.077,78);tabY=top+btn+w*.035;
       mid=tabY+tabs+pt*.82;
       option=Math.min(w*.108,area*.055,64);
-      over=tray*.18;
+      over=isMakeup()?-Math.min(13,w*.027):tray*.18;
       const start=mid+pt*.5+w*.029;
       const free=h-bottom-tray+over-start;
       const rows=palette.childElementCount>8?2:1;
       const strip=palette.hidden?0:option*(rows*1.12+.6);
-      world=Math.min(w*1.036,free-strip);
-      paletteY=start+(free-world)*.5;
-      game.classList.toggle('roomy',free-world>=w*.157)
+      world=Math.min(w*(isMakeup()?.957:1.036),free-strip);
+      const lift=isMakeup()?Math.max(0,free-strip-world)*.47:0;
+      over-=lift;
+      paletteY=start+(free-world-lift)*.5;
+      game.classList.toggle('roomy',free-world-lift>=w*.157)
     }else{
       tw=Math.min(w*.827,h*1.066,1120);
       cell=tw/6.42;tray=cell*1.04+6;over=tray*.172;
@@ -313,7 +347,8 @@
       tabY=top;
       mid=(h-bottom-tray+tabY+tabs)*.5;
       option=Math.min(w*.049,h*.069,77);
-      world=Math.min(w*.692,h-tray-bottom+over-tabY-tabs-3);
+      if(isMakeup())over=-Math.min(15,v*.016);
+      world=Math.min(w*(isMakeup()?.642:.692),h-tray-bottom+over-tabY-tabs-(isMakeup()?v*.015:3));
     }
     const values={stage:world,over,tw,cell,tray,bottom,btn,pet:pt,middle:mid,option,tabs,tabY,top,paletteY,cursor:clamp(world*.137,53,142),bg:Math.max(w*1.53,world*1.86)};
     for(const [k,v] of Object.entries(values))game.style.setProperty('--'+k,v+'px');
@@ -337,9 +372,9 @@
       C.draw(ctx,a.id,a.x,a.y,size,a.rot)
     }
   }
-  function portrait(ctx,id,st,mesh,m){
+  function portrait(ctx,id,st,mesh,m,paint=makeup.get(id)){
     H.draw(ctx,st,mesh,0);A.face(ctx,id);
-    A.eyes(ctx,id,m);H.draw(ctx,st,mesh,1);drawClips(ctx,st)
+    A.eyes(ctx,id,m);MakeupArt.draw(ctx,id,paint,{...m,time:0});H.draw(ctx,st,mesh,1);drawClips(ctx,st)
   }
   function updateMesh(){
     if(modelDirty){meshes=H.buildAll(current(),pet);modelDirty=false;dirty=true}
@@ -369,10 +404,11 @@
     }
     dirty=false;
   }
-  const fromPointer=e=>({x:(e.clientX-width*.5)/unit,y:(e.clientY-margin)/unit-pose});
+  const fromPointer=e=>({x:(e.clientX-width*.5)/unit/zoom(),y:350+((e.clientY-margin)/unit-350-pose)/zoom()});
   function useCursor(e){
     if(document.querySelector('dialog[open]'))return;
     const p=pointer=fromPointer(e);
+    aim={x:clamp(p.x/215,-1,1),y:clamp((p.y-330)/255,-1,1)};
     if(e.pointerType==='touch'){
       if((e.buttons||stroke)&&tool!=='draw'&&tool!=='cut'){
         cursor.classList.toggle('left',e.clientX>width*.64);
@@ -385,13 +421,14 @@
     if(!hover)game.classList.remove('teaching');
     hover=true;cursor.style.display='block';
     cursor.style.transform='translate('+e.clientX+'px,'+e.clientY+'px)';
-    aim={x:clamp(p.x/215,-1,1),y:clamp((p.y-330)/255,-1,1)};
+
   }
   function hideCursor(){
     pointer=null;hover=false;cursor.classList.remove('finger','left');cursor.style.display='none';aim={x:0,y:0}
   }
   function scatter(x,y,kind,n=7){
     if(reduced)return;
+    if(isMakeup()){x*=zoom();y=350+(y-350)*zoom()}
     for(let i=0;i<n;i++){
       moving.push({x,y,vx:rand(-116,116),vy:rand(-212,-70),kind,t:0,angle:rand(-1,1),
         color:kind==='heart'?'#ff5588':['#fff9a4','#fff','#ffb833','#f9a0be','#8affeb'][i%5],r:rand(6,18)})
@@ -428,7 +465,7 @@
     fxActive=!!(moving.length||crumbs.length)
   }
   function showLove(p){
-    joyAt=performance.now();smileUntil=joyAt+550;S.play('pet');scatter(p.x,p.y-25,'heart',6)
+    joyAt=performance.now();smileUntil=joyAt+550;S.play('pet');react('pet',null,p.x<0?-1:1)
   }
   function reattach(){
     updateMesh();
@@ -465,9 +502,11 @@
     stroke.clipIndex=index;
   }
   function act(p,prev,first=false,mirrored=false){
+    if(isMakeup())return makeup.applyAt(p,stroke,tool);
     if(isNail())return nails.applyAt(p,stroke,tool);
     if(station==='spa'){
       if(Spa.apply(tool,p.x,p.y,meshes))stroke.changed=true;
+      if(!stroke.contact&&tool!=='foam'&&H.pick(meshes,p.x,p.y,32).length)stroke.contact=true;
       if(tool==='dry'){
         for(const {i,g} of H.pick(meshes,p.x,p.y,45)){
           const lock=current().locks[i];
@@ -514,6 +553,12 @@
       if(first&&Math.abs(p.x)<182&&p.y>260&&p.y<540)showLove(p);
       return
     }
+    if(tool==='brush'){
+      if(!stroke.brushSides)S.play('brush');
+      stroke.brushSides=(stroke.brushSides||0)|(p.x<0?1:2);
+      stroke.distance=(stroke.distance||0)+Math.hypot(p.x-prev.x,p.y-prev.y);
+      smileUntil=performance.now()+210
+    }
     let altered=false;
     for(const {i,t,g} of hits){
       let a=current().locks[i],bang=g.layer===2,applied=false;
@@ -531,6 +576,9 @@
       }else if(tool==='dye'&&a.dye!==dye){
         a.dye=dye;applied=true
       }else if(tool==='brush'){
+        if(!reduced&&!stroke.done.has(i)){
+          Styling.kick(i,120*g.side+(p.x-prev.x)*9);stroke.done.add(i)
+        }
         const dx=clamp(a.dx+(p.x-prev.x)*1.06,-88,88);
         if(a.curl!==-1||a.dx!==dx){a.dx=dx;a.curl=-1;applied=true}
       }else if(tool==='curl'&&!seen){
@@ -582,6 +630,23 @@
       if(current().clips.length&&['cut','brush','curl','clip','dry'].includes(tool))reattach();
       record(s.before);joyAt=performance.now()-70
     }
+    if(e?.type==='pointerup'){
+      if(isMakeup()){
+        if(s.contact)makeup.hideGuide();
+        if(!s.contact){makeup.cue(tool);say(tools.find(a=>a[0]===tool)[2])}
+        else if(s.changed&&!makeup.check(s)){
+          const label=makeup.shadeName(tool);
+          const note=tool==='sticker'?'臉上有'+label+'耶！':null;
+          react(tool,note,s.contactAt.x<0?-1:1)
+        }
+      }else if(tool==='brush'&&s.brushSides)responses.brushed(s);
+      else if((s.changed||s.contact)&&(isNail()||performance.now()>rewardUntil)){
+        const kind=tool==='cut'&&s.done.size&&[...s.done].every(i=>H.guides[i].layer===2)?'fringe':
+          tool==='clip'&&s.before.clips.length>current().clips.length?'off':
+          tool==='rinse'&&s.changed&&!Spa.hasFoam()?'clean':tool;
+        react(kind,kind==='dye'?'我有'+H.paletteNames[dye]+'的頭髮了！':null,s.last.x<0?-1:1)
+      }
+    }
     if(e?.pointerType==='touch'||!e||e.type!=='pointerup'||!stage.matches(':hover'))hideCursor();
   }
   stage.onpointerdown=start;stage.onpointermove=move;
@@ -595,22 +660,28 @@
     const dt=Math.min((t-lastTime)*.001,.06);lastTime=t;
     if(!isNail())updateLayers(t,dt);
     if(t>blinkAt+165)blinkAt=t+rand(2150,4700);
-    const blink=reduced?1:t<smileUntil?0:clamp(Math.abs(t-blinkAt-80)/76,0,1);
-    const joy=clamp(1-(t-joyAt)/970,0,1),happy=Math.sin(joy*Math.PI);
-    const idle=!hover&&!reduced;
+    const mood=responses.pose(t);
+    const blink=reduced?1:(t<smileUntil||mood.closed||isMakeup()&&makeup.closing(t))?0:clamp(Math.abs(t-blinkAt-80)/76,0,1);
+    const joy=clamp(1-(t-joyAt)/970,0,1),happy=Math.max(mood.happy,Math.sin(joy*Math.PI));
+    const idle=!hover&&!stroke&&!reduced;
     gaze.x+=((idle?.15*Math.sin(t*.0016):aim.x)-gaze.x)*.21;
     gaze.y+=((idle?.08*Math.cos(t*.001):aim.y)-gaze.y)*.21;
     const arrive=!reduced&&transition?clamp((t-transition)/440,0,1):1;
-    pose=reduced||isNail()?0:Math.sin(t*.0028)*2.4-Math.sin(joy*Math.PI*2)*joy*7+(1-arrive)*34;
-    const scale=1-.11*(1-arrive)**3;
+    pose=reduced||isNail()?0:Math.sin(t*.0028)*2.4-Math.sin(joy*Math.PI*2)*joy*7+(1-arrive)*34+mood.nod;
+    if(isMakeup())pose*=.35;
+    const scale=isMakeup()?1:1-.11*(1-arrive)**3;
     c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,stage.width,stage.height);
     c.setTransform(canvasScale*scale,0,0,canvasScale*scale,360*canvasScale,(720*(1-scale)+pose)*canvasScale);
     if(isNail())nails.draw(c,t,reduced);
     else{
+      if(isMakeup()){c.translate(0,350);c.scale(zoom(),zoom());c.translate(0,-350)}
       c.drawImage(back,-360,0,720,720);
-      A.eyes(c,pet,{blink,happy,x:gaze.x,y:gaze.y});
+      const expression={blink,happy,x:gaze.x,y:gaze.y,wink:reduced?0:mood.wink,time:reduced?0:t};
+      A.eyes(c,pet,expression);MakeupArt.draw(c,pet,makeup.get(),expression);
       c.drawImage(front,-360,0,720,720);drawClips(c,current(),t);
-      Spa.draw(c,dt,t,meshes);
+      if(isMakeup()){if(!stroke)makeup.guide(c,tool,t,reduced)}
+      else Spa.draw(c,dt,t,meshes);
+      if(tool==='brush'&&!stroke)responses.guide(c,t,meshes);
       if(tool==='cut'&&pointer&&(stroke||hover||drag?.begun)){
         Styling.guide(c,pointer,meshes,cutMode===2,cutMode===1);
         Styling.shear(c,pointer.x,pointer.y,clamp(600/world,.85,1.2),t,!reduced&&!!stroke,pointer.x<0);
@@ -628,14 +699,17 @@
   $('#catalog').onclick=()=>{
     end();hideCursor();say('');S.play('tap');
     const samples=$('#samples');samples.replaceChildren();
-    const names=isNail()?N.looks.map(a=>a[0]):['招牌長髮','俏皮短髮','浪漫側分','雲朵捲','柔亮直髮'];
+    const names=isMakeup()?Cosmetics.looks.map(a=>a[0]):isNail()?N.looks.map(a=>a[0]):['招牌長髮','俏皮短髮','浪漫側分','雲朵捲','柔亮直髮'];
     $('#lookTitle').textContent=$('#catalogText').textContent;
-    $('#lookTip').textContent=isNail()?'選一套裝飾雙手，再用畫筆加點創意！':'換髮型會保留髮色，還能繼續修剪喔！';
+    $('#lookTip').textContent=isMakeup()?'挑一套試試，再幫她換顏色或貼花！':isNail()?'選一套裝飾雙手，再用畫筆加點創意！':'換髮型會保留髮色，還能繼續修剪喔！';
     names.forEach((name,i)=>{
       const b=button(samples,'look','look',i,name),card=makeCanvas(256),ctx=card.getContext('2d');
       const label=document.createElement('span');label.textContent=name;b.append(card,label);
       ctx.translate(128,0);ctx.scale(256/720,256/720);
-      if(isNail()){
+      if(isMakeup()){
+        ctx.translate(0,350);ctx.scale(1.5,1.5);ctx.translate(0,-350);
+        portrait(ctx,pet,current(),H.buildAll(current(),pet),{blink:1,happy:.85,x:0,y:0},Cosmetics.look(i))
+      }else if(isNail()){
         ctx.translate(0,-16);ctx.scale(1.03,1.03);N.draw(ctx,pet,0,N.look(i)[0])
       }else{
         const st=H.style(pet,i,current());
@@ -643,11 +717,12 @@
       }
       b.onclick=()=>{
         book.close();
-        if(isNail())return nails.use(i);
+        if(isMakeup()){const before=snap();makeup.use(i);makeup.hideGuide();if(!makeup.check({before}))react('look');return}
+        if(isNail()){nails.use(i);react('look');return}
         const before=snap();records[pet]=H.style(pet,i,current());
         Spa.clear();refresh();record(before);S.play('switch');
         if(station==='spa')goStation('hair','cut');
-        if(!wishes.complete())say(name);
+        if(!wishes.complete())react('look');
         for(const x of [-195,195])scatter(x,190,'star',10)
       }
     });book.showModal()
@@ -657,7 +732,7 @@
     ['蜜桃星光','#ffe9b9','#ff8ca5'],['薄荷泡泡','#eeffd4','#5de3d4'],['星空派對','#e2b5ff','#6d6acb'],['陽光花園','#fffbe7','#ffcc57']
   ];
   function photo(){
-    $('#bravo').textContent=wishes.complete()&&shot!=='paws'?'心願達成！':'造型完成！';
+    $('#bravo').textContent=(isMakeup()?makeup.complete():wishes.complete())&&shot!=='paws'?'心願達成！':'造型完成！';
     const pic=$('#photo'),p=pic.getContext('2d'),[,a,b]=frames[frame],{el,lin}=A.paint(p);
     selected($('#frames'),'frame',frame);
     p.setTransform(1.5,0,0,1.5,540,0);p.fillStyle=lin(0,0,160,720,a,b);p.fillRect(-360,0,720,720);
@@ -670,12 +745,13 @@
     selected($('#shots'),'shot',shot);
     if(shot!=='paws'){
       p.save();
+      if(shot==='makeup'){p.translate(0,350);p.scale(1.32,1.32);p.translate(0,-350)}
       if(shot==='both'){p.translate(0,23);p.scale(.91,.91)}
       const rows=H.buildAll(current(),pet);
       portrait(p,pet,current(),rows,{blink:1,happy:.89,x:0,y:0});
-      Spa.draw(p,0,0,rows);p.restore();
+      if(shot!=='makeup')Spa.draw(p,0,0,rows);p.restore();
     }
-    if(shot!=='portrait'){
+    if(shot==='both'||shot==='paws'){
       const both=shot==='both';
       if(!both){
         const {line}=A.paint(p);
@@ -716,7 +792,7 @@
         for(const s of [-1,1])A.star(p,s*87,520,21,'#fffbea')
       }
     }
-    if(wishes.complete()&&shot!=='paws'){
+    if((isMakeup()?makeup.complete():wishes.complete())&&shot!=='paws'){
       for(const s of [-1,0,1]){
         const cx=s*54,cy=35+Math.abs(s)*9;
         p.save();p.translate(cx,cy);p.rotate(.22*s);p.scale(1.12,1.12);p.translate(-24,-24);
@@ -734,7 +810,7 @@
     option.style.setProperty('--tone','linear-gradient(145deg,'+a+','+b+')');option.onclick=()=>{S.play('tap');frame=i;photo()}
   });
   for(const b of $('#shots').children)b.onclick=()=>{shot=b.dataset.shot;S.play('tap');photo()};
-  $('#done').onclick=()=>{end();hideCursor();shot=isNail()||nails.hasArt()?'both':'portrait';say('');S.play('done');photo();result.showModal();$('#keepPlaying').focus({preventScroll:true})};
+  $('#done').onclick=()=>{end();hideCursor();shot=isMakeup()?'makeup':isNail()||nails.hasArt()?'both':'portrait';say('');S.play('done');photo();result.showModal();$('#keepPlaying').focus({preventScroll:true})};
   $('#keepPlaying').onclick=()=>{result.close();S.play('tap');joyAt=performance.now()};
   $('#download').onclick=()=>{
     S.play('photo');const a=document.createElement('a');a.download='星光沙龍-'+A.friends[pet].name+'-'+Date.now()+'.png';
@@ -747,11 +823,13 @@
     else if(/^[1-6]$/.test(e.key)&&Number(e.key)<=tools.length)choose(tools[Number(e.key)-1][0])
   });
   async function startStudio(){
-    const [portraits,icons]=await Promise.all([A.ready,iconReady]);
-    if(!portraits||!icons)throw Error('Missing styling assets');
+    const [portraits,icons,colors]=await Promise.all([A.ready,iconReady,makeupReady]);
+    if(!portraits||!icons||!colors)throw Error('Missing styling assets');
     window.addEventListener('resize',resize);
-  window.salonState=()=>copy({pet,tool,station,cutMode,side:nails.side(),nails:nails.data(),foam:Spa.capture(),...current()});
-  nails=NailStudio.start({guest:()=>pet,scatter,say,controls,save,button,choose,end,press,makeCanvas});
+  window.salonState=()=>copy({pet,tool,station,cutMode,makeup:makeup.get(),zoom:zoom(),side:nails.side(),nails:nails.data(),foam:Spa.capture(),...current()});
+  nails=NailStudio.start({guest:()=>pet,react,scatter,say,controls,save,button,choose,end,press,makeCanvas});
+  makeup=Cosmetics.start({guest:()=>pet,say,scatter,controls,save,end,press,choose,button,makeCanvas,react});
+  responses=GuestReactions.start({guest:()=>pet,scatter,say,reduced});
   read();soundUI();ui();
   if(!reduced&&JSON.stringify(current())===JSON.stringify(H.fresh(pet))){
     const demo=document.createElement('div');demo.id='demo';demo.setAttribute('aria-hidden','true');
@@ -774,7 +852,7 @@
     }
   });
   const showWish=$('#wish').onclick;
-  $('#wish').onclick=()=>isNail()?nails.match(current().locks[24].dye):showWish();
+  $('#wish').onclick=()=>isMakeup()?makeup.wish():isNail()?nails.match(current().locks[24].dye):showWish();
   game.inert=false;game.classList.remove('loading');$('#boot').hidden=true;
   requestAnimationFrame(loop)
   }

@@ -297,3 +297,63 @@ h1{text-align:center;letter-spacing:.04em}
   #paper{grid-column:1;grid-row:1/3;width:min(100%,calc(var(--dh)*.68))}
   #samples [data-look]{font-size:clamp(11px,2vw,15px)}
 }
+/* Shared controls */
+#game #stations{width:min(47vw,calc(var(--tabs)*9.5))}
+#game #stations button{gap:.23em;font-size:min(1.73vw,calc(var(--tabs)*.30))}
+#game #stations :is(.item,svg){width:min(3vw,calc(var(--tabs)*.52));height:min(3vw,calc(var(--tabs)*.52))}
+#game.tall #stations{width:95vw;max-width:calc(var(--tabs)*9.1)}
+#game.tall #stations button{font-size:min(3.55vw,calc(var(--tabs)*.31));gap:.16em}
+#game.tall #stations :is(.item,svg){width:min(5.75vw,calc(var(--tabs)*.54));height:min(5.75vw,calc(var(--tabs)*.54))}
+#game #stations #catalog{flex:1.21}
+#game #shots button{padding:0 min(.85em,2.55vw)}
+#game[data-mode=makeup]{--accent:linear-gradient(155deg,#ffacc2,#f3769b 68%,#ec5986)}
+#game[data-mode=makeup] #room{filter:blur(.38vmin) saturate(.87);transform:scale(1.04)}
+#game[data-mode=makeup] #room:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#fff4b899,#ffafa346 50%,#b178a826)}
+#mirror{display:none;pointer-events:none;position:absolute;top:var(--stageY);left:50%;transform:translateX(-50%);height:var(--stage);width:var(--stage);border-radius:50%;
+ background:conic-gradient(from 30deg,#ffc683,#ffebbd,#e89363,#fff7c3,#ffc480,#ffe0a7,#f29b77,#fffbdc,#ffd18b,#ffc683);
+ box-shadow:inset 0 0 0 2px #fffbe0,0 3px 0 1px #c07d62,0 6px 19px #9a53697d,0 0 4vmin #fff9cbbb}
+#game[data-mode=makeup] #mirror{display:block}
+#mirror:before{content:"";position:absolute;inset:3%;border-radius:50%;background:linear-gradient(150deg,#ffede3,#fff6c7,#f8d5fa);box-shadow:0 0 0 1px #e29066,0 0 0 3px #fff5be,0 0 9px #b14337}
+#mirror i{position:absolute;height:2.15%;width:2.15%;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 45% 34%,white,#fffced 65%,#ffedb9);box-shadow:0 1px 2px #b66e49,0 0 4px white,0 0 12px 4px #ffffbe}
+#game[data-mode=makeup] #stage{clip-path:circle(47% at center)}
+#game[data-mode=makeup] .tool[aria-pressed=true]{background:linear-gradient(170deg,#ffe6ec,#ffcade);box-shadow:inset 0 0 0 2px #f48eb1,inset 0 2px 3px 3px #fff9;color:#a93662}
+#game[data-mode=makeup] .tool .item{scale:1.15}
+#game[data-mode=makeup] #cursor:not(.finger) .item{transform:translate(-76%,-18%)}
+#game[data-mode=makeup] #cursor:not(.finger):after{content:"";position:absolute;left:-5px;top:-5px;width:7px;height:7px;border-radius:50%;border:1.5px solid white;box-shadow:0 0 3px #77435c}
+#game[data-mode=makeup] #order,#game[data-mode=makeup] #wish:after{display:none!important}
+#game[data-mode=makeup]:not(.makeupWish) #logo{visibility:visible}
+#game.makeupWish #logo{visibility:hidden}
+#beautyWish{position:absolute;top:var(--top);left:var(--side);height:var(--tabs);background:var(--card);border-radius:90px;box-shadow:var(--shadow);display:flex;align-items:center;gap:.42em;font-size:min(1.32vw,2.08vh);padding:0 .72em}
+#beautyWish strong{white-space:nowrap;color:#a44069}
+.request{width:2.34em;height:2.34em;border-radius:100%;font-size:inherit;background:var(--tone,#fff3f4);border:2px solid white;box-shadow:0 2px 5px #75435f49}
+.request svg{display:none}
+.request.achieved:after{content:'✓';position:absolute;right:-.48em;bottom:-.23em;border-radius:50%;background:#269d82;color:white;border:1.5px solid white;width:1.3em;height:1.3em;font-size:.88em;z-index:1}
+.request canvas{width:100%;height:100%}
+#game[data-mode=makeup] .option[aria-pressed=true]{outline-color:#c43f79}
+.option.paint:before,.request.paint:before{content:"";position:absolute;inset:0;border-radius:100%;background:radial-gradient(ellipse 19% 11% at 50% 18%,#fff9,transparent 98%),linear-gradient(#fff1,transparent 45%,#78345d29);transform:rotate(-32deg)}
+.option.dust:before{background:radial-gradient(ellipse,#fffa 20%,transparent 28%) 0 0/21% 21%;transform:rotate(-28deg)}
+.option.applique{background:#fff4f2}
+.option.applique[aria-pressed=true]{background:#ffe2f0}
+#reply{display:none;pointer-events:none;position:absolute;bottom:calc(var(--bottom) + var(--tray) + 2vmin);left:50%;transform:translateX(-50%);padding:.62em 1.1em .62em .86em;gap:.48em;align-items:center;white-space:nowrap;line-height:1.4;font-size:clamp(13px,2.46vmin,23px);font-weight:800;background:linear-gradient(145deg,#fff,#fff8ef);color:#583658;border:2px solid white;border-radius:1.65em;box-shadow:0 3px 0 #e9c3c3,0 6px 22px #57214444;z-index:3}
+#reply.visible{display:flex;animation:speech .24s ease-out}
+#reply svg{height:1.27em;width:1.27em;flex:none}#reply b{color:#b44073}
+#reply:before{content:"";position:absolute;top:-.37em;left:48%;width:.85em;height:.85em;background:white;transform:rotate(45deg);border-radius:.12em}
+#game.speaking #greeting{visibility:hidden}
+#game.tall #reply{font-size:clamp(12px,3.86vw,22px)}
+.tall.roomy:not(.picking) #reply{top:var(--paletteY);bottom:auto;transform:translate(-50%,-50%)}
+.tall.roomy:not(.picking) #reply:before{top:auto;bottom:-.42em;background:#fffcf8}
+#game[data-mode=nails] #reply{bottom:calc(var(--bottom) + var(--tray) + var(--stage)*.19);top:auto;transform:translateX(-50%)}
+@keyframes speech{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@media(max-aspect-ratio:3/2){
+ #game:not(.tall) #stations{left:47%;width:45vw}
+ #game:not(.tall) #stations button{font-size:1.59vw;gap:.15em}
+ #game:not(.tall) #stations :is(.item,svg){height:2.64vw;width:2.64vw}
+ #beautyWish strong{display:none}
+}
+#game.tall #beautyWish{font-size:min(3.94vw,3vh);height:var(--btn);gap:.32em}
+#game.tall .request{height:calc(var(--btn)*.82);width:calc(var(--btn)*.82)}
+@media(max-height:510px) and (orientation:landscape){
+ #game:not(.tall) #stations{width:min(44vw,90vh)}
+ #reply{font-size:12px;padding:.38em .88em}
+ #result #shots button{padding:0 .48em}
+}

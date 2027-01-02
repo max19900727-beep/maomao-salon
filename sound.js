@@ -6,8 +6,9 @@
   let audio, bus, noise, muted = false;
   const playing = new Set();
   const last = new Map();
-  const gap = { cut: .109, brush: .15, grow: .14, curl: .18, dye: .13,
+  const gap = { cut: .109, brush: .174, grow: .14, curl: .18, dye: .13,
     foam: .145, rinse: .117, dry: .14, paint: .115, gem: .15, wipe: .14,
+    powder: .176, gloss: .19, twinkle: .26, purr: 1.35,
     pet: .31, clip: .11, photo: .21, reset: .24, done: .57 };
 
   function unlock() {
@@ -129,9 +130,38 @@
         tone(.085, .20, 1560, 2370, .033);
         break;
       case 'brush':
-        air(0, .28, 2150, 490, .49, .036);
-        for (let i = 0; i < 5; ++i)
-          air(i * .019, .043, 1120 - i * 115, 490, .23, .003, 1.7);
+        // Two overlapping strokes of fibres, plus a short uneven rake of teeth.
+        air(0, .263, 2420*variation, 1070, .23, .045, 1.25);
+        air(.018, .247, 1190*variation, 505, .33, .055, 1.1);
+        for(let i=0;i<7;i++){
+          const t=i*.016+Math.random()*.006, hz=1590-i*119+Math.random()*180;
+          air(t, .045, hz, hz*.61, .155 + Math.random()*.04, .005, 1.8);
+        }
+        break;
+      case 'powder':
+        // A velvety brush settling on the cheek.
+        air(0, .135, 980, 470, .29, .016, .9);
+        air(.01, .196, 2900, 1670, .131, .03, .82);
+        air(.076, .181, 1340, 750, .215, .029, 1.15);
+        break;
+      case 'gloss':
+        // A small wet glide, then the brush lifts.
+        air(0, .19, 1140, 780, .19, .029);
+        tone(.013, .117, 290, 560, .073, .027);
+        bubble(.086, 367, .07);
+        break;
+      case 'twinkle':
+        // A single glass shimmer with short inharmonic reflections.
+        air(0, .12, 2330, 3900, .074, .016, 1.15);
+        tone(.003, .33, 1570, 1584, .057, .006);
+        tone(.017, .21, 2785, 2840, .025, .008);
+        tone(.069, .31, 2118, 2185, .044, .006);
+        break;
+      case 'purr':
+        // A quiet, breathy exhale after a slow comb through the hair.
+        air(0, .43, 870, 520, .19, .074, 2.45);
+        air(.018, .44, 1250, 970, .153, .077, 3.3);
+        air(.022, .42, 2880, 1850, .067, .082, 2);
         break;
       case 'curl':
         tone(0, .14, 410, 1090, .132, .024);
